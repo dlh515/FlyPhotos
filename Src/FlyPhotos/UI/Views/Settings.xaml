@@ -460,6 +460,49 @@
                         <!--  *****************  -->
 
                         <TextBlock
+                            Margin="0,20,0,0"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Slideshow" />
+
+                        <controls:SettingsExpander
+                            x:Name="SettingsCardSlideshowDelay"
+                            Margin="0,5,0,0"
+                            Description="Seconds each photo is displayed before advancing"
+                            Header="Delay (seconds)"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE916;}">
+                            <NumberBox
+                                x:Name="NumberBoxSlideshowDelay"
+                                MinWidth="100"
+                                Maximum="60"
+                                Minimum="1"
+                                SmallChange="1"
+                                SpinButtonPlacementMode="Inline"
+                                ValueChanged="NumberBoxSlideshowDelay_ValueChanged" />
+                            <controls:SettingsExpander.Items>
+                                <controls:SettingsCard
+                                    Description="Play photos in random order"
+                                    Header="Random order"
+                                    HeaderIcon="{ui:FontIcon Glyph=&#xE8B1;}">
+                                    <ToggleSwitch x:Name="ButtonSlideshowRandomOrder" />
+                                </controls:SettingsCard>
+                                <controls:SettingsCard
+                                    Description="Loop back to the beginning when the last photo is reached"
+                                    Header="Loop"
+                                    HeaderIcon="{ui:FontIcon Glyph=&#xE8EE;}">
+                                    <ToggleSwitch x:Name="ButtonSlideshowLoop" />
+                                </controls:SettingsCard>
+                                <controls:SettingsCard
+                                    Description="Pause slideshow when the window loses focus"
+                                    Header="Pause on focus loss"
+                                    HeaderIcon="{ui:FontIcon Glyph=&#xE769;}">
+                                    <ToggleSwitch x:Name="ButtonSlideshowPauseOnFocusLoss" />
+                                </controls:SettingsCard>
+                            </controls:SettingsExpander.Items>
+                        </controls:SettingsExpander>
+
+                        <!--  *****************  -->
+
+                        <TextBlock
                             x:Uid="TextBlockCaching"
                             Margin="0,20,0,0"
                             Style="{StaticResource BodyStrongTextBlockStyle}" />

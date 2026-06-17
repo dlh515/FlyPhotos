@@ -60,6 +60,11 @@ public class AppSettings
     public bool DecodeRawData { get; set; } = false;
     public string Language { get; set; } = "Default";
 
+    public int SlideshowDelaySeconds { get; set; } = 5;
+    public bool SlideshowRandomOrder { get; set; } = false;
+    public bool SlideshowLoop { get; set; } = true;
+    public bool SlideshowPauseOnFocusLoss { get; set; } = true;
+
     [JsonConverter(typeof(JsonStringEnumConverter<WindowLaunchMode>))]
     public WindowLaunchMode WindowLaunchMode { get; set; } = WindowLaunchMode.Maximized;
 

@@ -164,6 +164,21 @@
                                 Placement="Right" />
                         </ToolTipService.ToolTip>
                     </RepeatButton>
+                    <ToggleButton
+                        x:Name="ButtonSlideshow"
+                        Width="Auto"
+                        Margin="0,0,10,0"
+                        Click="ButtonSlideshow_Click"
+                        Content="&#xE768;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16">
+                        <ToolTipService.ToolTip>
+                            <ToolTip
+                                AutomationProperties.FullDescription="Non-occluding tooltip"
+                                Content="Start Slideshow"
+                                Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </ToggleButton>
                     <RepeatButton
                         x:Name="ButtonPrevPage"
                         Width="Auto"

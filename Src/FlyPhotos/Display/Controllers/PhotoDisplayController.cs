@@ -71,6 +71,10 @@ internal partial class PhotoDisplayController
 
     private volatile bool _initialFileListingCompleted = false;
 
+    // Slideshow shuffle support — only populated while slideshow is active with random order.
+    private List<int>? _shuffleList;
+    private int _shufflePosition = -1;
+
     public PhotoDisplayController(CanvasAnimatedControl d2dCanvas, ICanvasController canvasController, IThumbnailController thumbNailController,
         PhotoSessionState photoSessionState)
     {
@@ -331,10 +335,38 @@ internal partial class PhotoDisplayController
             return;
         }
 
-        var desiredHqKeys = FindNeighborKeys(currentPos, AppConfig.Settings.CacheSizeOneSideHqImages);
-        var desiredPreviewKeys = FindNeighborKeys(currentPos, AppConfig.Settings.CacheSizeOneSidePreviews);
+        List<int> desiredHqKeys, desiredPreviewKeys;
+        if (_shuffleList != null)
+        {
+            desiredHqKeys      = FindShuffleNeighborKeys(AppConfig.Settings.CacheSizeOneSideHqImages);
+            desiredPreviewKeys = FindShuffleNeighborKeys(AppConfig.Settings.CacheSizeOneSidePreviews);
+        }
+        else
+        {
+            desiredHqKeys      = FindNeighborKeys(currentPos, AppConfig.Settings.CacheSizeOneSideHqImages);
+            desiredPreviewKeys = FindNeighborKeys(currentPos, AppConfig.Settings.CacheSizeOneSidePreviews);
+        }
         SyncCacheTier(desiredHqKeys,      _hqTier,      p => p.DisposeHqOnly());
         SyncCacheTier(desiredPreviewKeys, _previewTier, p => p.DisposePreviewOnly());
+    }
+
+    private List<int> FindShuffleNeighborKeys(int cacheSizeOneSide)
+    {
+        var list = _shuffleList!;
+        var desiredKeys = new List<int>(cacheSizeOneSide * 2 + 1);
+        for (int i = cacheSizeOneSide; i >= 1; i--)
+        {
+            int nextPos = _shufflePosition + i;
+            if (nextPos < list.Count)
+                desiredKeys.Add(list[nextPos]);
+
+            int prevPos = _shufflePosition - i;
+            if (prevPos >= 0)
+                desiredKeys.Add(list[prevPos]);
+        }
+        if (_shufflePosition >= 0 && _shufflePosition < list.Count)
+            desiredKeys.Add(list[_shufflePosition]);
+        return desiredKeys;
     }
 
     private void SyncCacheTier(List<int> desiredKeys, PhotoCacheTier tier, Action<Photo> disposeAction)
@@ -589,10 +621,38 @@ internal partial class PhotoDisplayController
         _hqTier.Done.TryRemove(keyToDelete, out _);
         _previewTier.Done.TryRemove(keyToDelete, out _);
 
+        // Keep shuffle list consistent with the deletion.
+        if (_shuffleList != null)
+        {
+            int shuffleIdx = _shuffleList.IndexOf(keyToDelete);
+            if (shuffleIdx >= 0)
+            {
+                _shuffleList.RemoveAt(shuffleIdx);
+                if (shuffleIdx < _shufflePosition)
+                    _shufflePosition--;
+                _shufflePosition = Math.Clamp(_shufflePosition, 0, Math.Max(0, _shuffleList.Count - 1));
+            }
+        }
+
         // --- Step 4: Navigate to the New Photo or Handle Empty State ---
         if (updatedKeys.Count > 0)
         {
-            await FlyTo(updatedKeys[nextPosition], nextPosition, true);
+            // In slideshow shuffle mode, navigate to the current shuffle position's photo
+            // (which is now the photo after the deleted one in the shuffle list).
+            int nextKey, nextPos;
+            if (_shuffleList != null && _shuffleList.Count > 0)
+            {
+                nextKey = _shuffleList[_shufflePosition];
+                nextPos = -1;
+                for (int i = 0; i < updatedKeys.Count; i++) { if (updatedKeys[i] == nextKey) { nextPos = i; break; } }
+                if (nextPos < 0) { nextKey = updatedKeys[nextPosition]; nextPos = nextPosition; }
+            }
+            else
+            {
+                nextKey = updatedKeys[nextPosition];
+                nextPos = nextPosition;
+            }
+            await FlyTo(nextKey, nextPos, true);
 
             // --- Step 5: Clean Up Resources ---
             deletedPhoto?.Dispose();
@@ -643,6 +703,144 @@ internal partial class PhotoDisplayController
         return _keyPressCounter > ContinuousPressThreshold;
     }
 
+
+    public void InitShuffle()
+    {
+        var keys = _sortedPhotoKeys;
+        var list = new List<int>(keys);
+        var rng = new Random();
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+        // Start from the current photo so it isn't immediately skipped.
+        int currentKey = _photoSessionState.CurrentPhotoKey;
+        int idx = list.IndexOf(currentKey);
+        if (idx > 0)
+        {
+            // Rotate so currentKey is at position 0.
+            var head = list.GetRange(idx, list.Count - idx);
+            var tail = list.GetRange(0, idx);
+            list = [.. head, .. tail];
+        }
+        _shuffleList = list;
+        _shufflePosition = 0;
+    }
+
+    public void ClearShuffle()
+    {
+        _shuffleList = null;
+        _shufflePosition = -1;
+        // Rebuild the sorted-position cache immediately so the first post-slideshow navigation
+        // finds neighboring photos already cached.
+        UpdateCacheLists();
+        _previewTier.Signal.Set();
+    }
+
+    public async Task<bool> FlySlideshow()
+    {
+        var keys = _sortedPhotoKeys;
+        if (keys.Count <= 1) return false;
+
+        if (_shuffleList != null)
+        {
+            // Advance through the shuffled list.
+            int next = _shufflePosition + 1;
+            if (next >= _shuffleList.Count)
+            {
+                if (!AppConfig.Settings.SlideshowLoop) return false;
+                InitShuffle(); // reshuffle
+                next = 1; // skip the current (already displayed) head
+                if (next >= _shuffleList.Count) next = 0;
+            }
+            _shufflePosition = next;
+            int key = _shuffleList[_shufflePosition];
+            if (!_photos.ContainsKey(key)) return false;
+            int pos = -1;
+            for (int i = 0; i < keys.Count; i++) { if (keys[i] == key) { pos = i; break; } }
+            await FlyTo(key, pos, true);
+        }
+        else
+        {
+            // Sequential advance.
+            int currentPosition = _photoSessionState.CurrentPhotoListPosition;
+            if (currentPosition < 0) return false;
+            int newPosition = currentPosition + 1;
+            if (newPosition >= keys.Count)
+            {
+                if (!AppConfig.Settings.SlideshowLoop) return false;
+                newPosition = 0;
+            }
+            await FlyTo(keys[newPosition], newPosition, true);
+        }
+        return true;
+    }
+
+    public void SyncShufflePositionToCurrentPhoto()
+    {
+        if (_shuffleList == null) return;
+        int currentKey = _photoSessionState.CurrentPhotoKey;
+        int idx = _shuffleList.IndexOf(currentKey);
+        if (idx >= 0) _shufflePosition = idx;
+    }
+
+    // Manual navigation during an active shuffled slideshow: moves through the shuffle list.
+    // Falls back to normal Fly() when no shuffle is active.
+    public async Task FlySlideshowManual(NavDirection direction)
+    {
+        if (_shuffleList == null)
+        {
+            await Fly(direction);
+            return;
+        }
+
+        Interlocked.Increment(ref _keyPressCounter);
+
+        int next = _shufflePosition + (direction == NavDirection.Next ? 1 : -1);
+        if (next < 0 || next >= _shuffleList.Count) return;
+
+        _shufflePosition = next;
+        int key = _shuffleList[_shufflePosition];
+        if (!_photos.ContainsKey(key)) return;
+
+        var keys = _sortedPhotoKeys;
+        int pos = -1;
+        for (int i = 0; i < keys.Count; i++) { if (keys[i] == key) { pos = i; break; } }
+        if (pos < 0) return;
+
+        await FlyTo(key, pos, false);
+    }
+
+    // Pre-warms the next slideshow photo into the preview cache so it's ready when the timer fires.
+    public void PreWarmNextSlideshowPhoto()
+    {
+        int nextKey = -1;
+        if (_shuffleList != null)
+        {
+            int next = _shufflePosition + 1;
+            if (next < _shuffleList.Count)
+                nextKey = _shuffleList[next];
+            else if (AppConfig.Settings.SlideshowLoop && _shuffleList.Count > 0)
+                nextKey = _shuffleList[0];
+        }
+        else
+        {
+            var keys = _sortedPhotoKeys;
+            int currentPos = _photoSessionState.CurrentPhotoListPosition;
+            int next = currentPos + 1;
+            if (next < keys.Count)
+                nextKey = keys[next];
+            else if (AppConfig.Settings.SlideshowLoop && keys.Count > 0)
+                nextKey = keys[0];
+        }
+
+        if (nextKey >= 0 && !_previewTier.Done.ContainsKey(nextKey) && !_previewTier.InFlight.ContainsKey(nextKey))
+        {
+            _previewTier.Queue.Push(nextKey);
+            _previewTier.Signal.Set();
+        }
+    }
 
     public bool IsSinglePhoto()
     {
