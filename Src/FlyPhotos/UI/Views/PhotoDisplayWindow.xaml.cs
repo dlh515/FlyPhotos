@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -42,6 +42,8 @@ public sealed partial class PhotoDisplayWindow
 
     private readonly DispatcherTimer _repeatButtonReleaseCheckTimer = new() { Interval = new TimeSpan(0, 0, 0, 0, 100) };
     private readonly DispatcherTimer _wheelScrollBrakeTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly DispatcherTimer _slideshowTimer = new();
+    private SlideshowState _slideshowState = SlideshowState.Stopped;
     private PointerUpdateKind _lastPointerDownKind;
     private readonly SideButtonNavBehavior _sideButtonNav = null!;
 
@@ -139,6 +141,8 @@ public sealed partial class PhotoDisplayWindow
 
         _repeatButtonReleaseCheckTimer.Tick += RepeatButtonReleaseCheckTimer_Tick;
         _wheelScrollBrakeTimer.Tick += WheelScrollBrakeTimer_Tick;
+        _slideshowTimer.Tick += SlideshowTimer_Tick;
+        Activated += PhotoDisplayWindow_Activated;
 
         _sideButtonNav = new SideButtonNavBehavior(
             MainLayout,
@@ -182,14 +186,14 @@ public sealed partial class PhotoDisplayWindow
             [(VirtualKey.S,      false, false)] = Act(() => FileShareDialogService.ShareFile(this, _photoController.GetFullPathCurrentFile())),
 
             // Window
-            [(VirtualKey.Escape, false, false)] = AnimatePhotoDisplayWindowClose,
+            [(VirtualKey.Escape, false, false)] = EscapeAction,
             [(VirtualKey.F11,    false, false)] = Act(() => _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose)),
 
             // Photo navigation
-            [(VirtualKey.Right, false, false)] = () => _photoController.Fly(NavDirection.Next),
-            [(VirtualKey.Left,  false, false)] = () => _photoController.Fly(NavDirection.Prev),
-            [(VirtualKey.Home,  false, false)] = () => _photoController.FlyToFirst(),
-            [(VirtualKey.End,   false, false)] = () => _photoController.FlyToLast(),
+            [(VirtualKey.Right, false, false)] = () => { OnManualNavigation(); return ManualNavigate(NavDirection.Next); },
+            [(VirtualKey.Left,  false, false)] = () => { OnManualNavigation(); return ManualNavigate(NavDirection.Prev); },
+            [(VirtualKey.Home,  false, false)] = () => { OnManualNavigation(); return _photoController.FlyToFirst(); },
+            [(VirtualKey.End,   false, false)] = () => { OnManualNavigation(); return _photoController.FlyToLast(); },
 
             // Multi-page navigation (Alt+Arrow)
             [(VirtualKey.Right, false, true)] = Act(() => _canvasController.ChangePage(NavDirection.Next)),
@@ -257,6 +261,9 @@ public sealed partial class PhotoDisplayWindow
         _repeatButtonReleaseCheckTimer.Tick -= RepeatButtonReleaseCheckTimer_Tick;
         _wheelScrollBrakeTimer.Stop();
         _wheelScrollBrakeTimer.Tick -= WheelScrollBrakeTimer_Tick;
+        _slideshowTimer.Stop();
+        _slideshowTimer.Tick -= SlideshowTimer_Tick;
+        Activated -= PhotoDisplayWindow_Activated;
         _sideButtonNav.Detach();
         _rightClickCts?.Cancel();
         _rightClickCts?.Dispose();
@@ -303,7 +310,8 @@ public sealed partial class PhotoDisplayWindow
     private async void ButtonBack_OnClick(object sender, RoutedEventArgs e)
     {
         if (_photoController.IsSinglePhoto()) return;
-        await _photoController.Fly(NavDirection.Prev);
+        OnManualNavigation();
+        await ManualNavigate(NavDirection.Prev);
         _repeatButtonReleaseCheckTimer.Stop();
         _repeatButtonReleaseCheckTimer.Start();
     }
@@ -311,7 +319,8 @@ public sealed partial class PhotoDisplayWindow
     private async void ButtonNext_OnClick(object sender, RoutedEventArgs e)
     {
         if (_photoController.IsSinglePhoto()) return;
-        await _photoController.Fly(NavDirection.Next);
+        OnManualNavigation();
+        await ManualNavigate(NavDirection.Next);
         _repeatButtonReleaseCheckTimer.Stop();
         _repeatButtonReleaseCheckTimer.Start();
     }
@@ -865,7 +874,8 @@ public sealed partial class PhotoDisplayWindow
             (accumulator > 0 ? NavDirection.Prev : NavDirection.Next);
 
         accumulator = 0;
-        await _photoController.Fly(direction);
+        OnManualNavigation();
+        await ManualNavigate(direction);
         RestartBrakeTimer();
     }
 
@@ -954,6 +964,112 @@ public sealed partial class PhotoDisplayWindow
             Process.Start("explorer.exe", $"/select,\"{filePath}\"");
     }
 
+    private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
+    {
+        switch (_slideshowState)
+        {
+            case SlideshowState.Stopped:
+                StartSlideshow();
+                break;
+            case SlideshowState.Playing:
+                PauseSlideshow();
+                break;
+            case SlideshowState.Paused:
+                ResumeSlideshow();
+                break;
+        }
+    }
+
+    private void StartSlideshow()
+    {
+        if (_photoController.IsSinglePhoto()) return;
+        if (AppConfig.Settings.SlideshowRandomOrder)
+            _photoController.InitShuffle();
+        _slideshowState = SlideshowState.Playing;
+        ButtonSlideshow.IsChecked = true;
+        ButtonSlideshow.Content = ""; // Pause icon
+        _photoController.PreWarmNextSlideshowPhoto();
+        ArmSlideshowTimer();
+    }
+
+    private void PauseSlideshow()
+    {
+        _slideshowState = SlideshowState.Paused;
+        _slideshowTimer.Stop();
+        ButtonSlideshow.IsChecked = true;  // stays highlighted — slideshow still active
+        ButtonSlideshow.Content = ""; // Play icon
+    }
+
+    private void ResumeSlideshow()
+    {
+        _slideshowState = SlideshowState.Playing;
+        ButtonSlideshow.IsChecked = true;
+        ButtonSlideshow.Content = ""; // Pause icon
+        _photoController.PreWarmNextSlideshowPhoto();
+        ArmSlideshowTimer();
+    }
+
+    private void StopSlideshow()
+    {
+        _slideshowState = SlideshowState.Stopped;
+        _slideshowTimer.Stop();
+        _photoController.ClearShuffle();
+        ButtonSlideshow.IsChecked = false;
+        ButtonSlideshow.Content = ""; // Play icon
+    }
+
+    private void ArmSlideshowTimer()
+    {
+        _slideshowTimer.Interval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        _slideshowTimer.Stop();
+        _slideshowTimer.Start();
+    }
+
+    private async void SlideshowTimer_Tick(object? sender, object e)
+    {
+        _slideshowTimer.Stop();
+        if (_slideshowState != SlideshowState.Playing) return;
+        bool advanced = await _photoController.FlySlideshow();
+        if (!advanced)
+        {
+            StopSlideshow();
+            return;
+        }
+        ArmSlideshowTimer();
+    }
+
+    private void PhotoDisplayWindow_Activated(object sender, WindowActivatedEventArgs args)
+    {
+        if (!AppConfig.Settings.SlideshowPauseOnFocusLoss) return;
+        if (_slideshowState != SlideshowState.Playing) return;
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
+            PauseSlideshow();
+    }
+
+    private void OnManualNavigation()
+    {
+        if (_slideshowState == SlideshowState.Stopped) return;
+        PauseSlideshow();
+    }
+
+    // Routes navigation through the shuffle list when a slideshow is active; falls back to normal Fly otherwise.
+    private Task ManualNavigate(NavDirection direction)
+    {
+        if (_slideshowState != SlideshowState.Stopped)
+            return _photoController.FlySlideshowManual(direction);
+        return _photoController.Fly(direction);
+    }
+
+    private Task EscapeAction()
+    {
+        if (_slideshowState != SlideshowState.Stopped)
+        {
+            StopSlideshow();
+            return Task.CompletedTask;
+        }
+        return AnimatePhotoDisplayWindowClose();
+    }
+
     private async Task DeleteCurrentlyDisplayedPhoto()
     {
         if (AppConfig.Volatile.IsSecondaryInstance) return;
@@ -990,7 +1106,13 @@ public sealed partial class PhotoDisplayWindow
         {
             if (delResult.IsLastPhoto)
             {
+                StopSlideshow();
                 await AnimatePhotoDisplayWindowClose();
+            }
+            else if (_slideshowState == SlideshowState.Playing)
+            {
+                // Reset timer so the next photo gets its full display time.
+                ArmSlideshowTimer();
             }
         }
         else

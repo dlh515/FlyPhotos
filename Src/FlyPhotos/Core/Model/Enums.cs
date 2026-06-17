@@ -97,6 +97,13 @@ public enum WindowLaunchMode
     LastWindowState
 }
 
+public enum SlideshowState
+{
+    Stopped,
+    Playing,
+    Paused
+}
+
 public enum ImageInterpolation
 {
     NearestNeighbor,

@@ -105,6 +105,11 @@ internal sealed partial class Settings
         ButtonEnableExternalShortcut.IsOn = AppConfig.Settings.ShowExternalAppShortcuts;
         ButtonDecodeRawData.IsOn = AppConfig.Settings.DecodeRawData;
 
+        NumberBoxSlideshowDelay.Value = AppConfig.Settings.SlideshowDelaySeconds;
+        ButtonSlideshowRandomOrder.IsOn = AppConfig.Settings.SlideshowRandomOrder;
+        ButtonSlideshowLoop.IsOn = AppConfig.Settings.SlideshowLoop;
+        ButtonSlideshowPauseOnFocusLoss.IsOn = AppConfig.Settings.SlideshowPauseOnFocusLoss;
+
         MainLayout.KeyDown += MainLayout_OnKeyDown;
         SliderHighResCacheSize.ValueChanged += SliderHighResCacheSize_OnValueChanged;
         SliderLowResCacheSize.ValueChanged += SliderLowResCacheSize_OnValueChanged;
@@ -136,6 +141,10 @@ internal sealed partial class Settings
         ButtonClickOutsideImageToRestoreWindow.Toggled += ButtonClickOutsideImageToRestoreWindow_OnToggled;
         ButtonEnableExternalShortcut.Toggled += ButtonEnableExternalShortcut_OnToggled;
         ButtonDecodeRawData.Toggled += ButtonDecodeRawData_OnToggled;
+        NumberBoxSlideshowDelay.ValueChanged += NumberBoxSlideshowDelay_ValueChanged;
+        ButtonSlideshowRandomOrder.Toggled += ButtonSlideshowRandomOrder_OnToggled;
+        ButtonSlideshowLoop.Toggled += ButtonSlideshowLoop_OnToggled;
+        ButtonSlideshowPauseOnFocusLoss.Toggled += ButtonSlideshowPauseOnFocusLoss_OnToggled;
         AppConfig.Settings.RawDecoderPriority.CollectionChanged += RawDecoderPriority_CollectionChanged;
 
         // Initialize codec list view
@@ -197,6 +206,31 @@ internal sealed partial class Settings
     private async void ButtonDecodeRawData_OnToggled(object sender, RoutedEventArgs e)
     {
         AppConfig.Settings.DecodeRawData = ButtonDecodeRawData.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void NumberBoxSlideshowDelay_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (double.IsNaN(args.NewValue)) return;
+        AppConfig.Settings.SlideshowDelaySeconds = (int)Math.Clamp(args.NewValue, 1, 60);
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonSlideshowRandomOrder_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.SlideshowRandomOrder = ButtonSlideshowRandomOrder.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonSlideshowLoop_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.SlideshowLoop = ButtonSlideshowLoop.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonSlideshowPauseOnFocusLoss_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.SlideshowPauseOnFocusLoss = ButtonSlideshowPauseOnFocusLoss.IsOn;
         await AppConfig.SaveAsync();
     }
 
