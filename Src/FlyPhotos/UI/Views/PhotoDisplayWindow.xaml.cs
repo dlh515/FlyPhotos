@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,6 +26,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using NLog;
+using System.Runtime.InteropServices;
 using WinUIEx;
 
 namespace FlyPhotos.UI.Views;
@@ -33,6 +34,14 @@ namespace FlyPhotos.UI.Views;
 public sealed partial class PhotoDisplayWindow
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
+    [DllImport("kernel32.dll")]
+    private static extern uint SetThreadExecutionState(uint esFlags);
+    private const uint ES_CONTINUOUS       = 0x80000000u;
+    private const uint ES_DISPLAY_REQUIRED = 0x00000002u;
+
+    private static void PreventScreenSleep()  => SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED);
+    private static void AllowScreenSleep()    => SetThreadExecutionState(ES_CONTINUOUS);
 
     private readonly CanvasController _canvasController;
     private readonly ThumbNailController _thumbNailController;
@@ -1003,6 +1012,7 @@ public sealed partial class PhotoDisplayWindow
         ButtonSlideshow.Content = ""; // Pause icon
         UpdateSlideshowTooltip("Pause Slideshow");
         _mouseAutoHider.Enabled = true;
+        PreventScreenSleep();
         _photoController.PreWarmNextSlideshowPhoto();
         ArmSlideshowTimer();
     }
@@ -1015,6 +1025,7 @@ public sealed partial class PhotoDisplayWindow
         ButtonSlideshow.Content = ""; // Play icon
         UpdateSlideshowTooltip("Resume Slideshow");
         _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
+        AllowScreenSleep();
     }
 
     private void ResumeSlideshow()
@@ -1024,6 +1035,7 @@ public sealed partial class PhotoDisplayWindow
         ButtonSlideshow.Content = ""; // Pause icon
         UpdateSlideshowTooltip("Pause Slideshow");
         _mouseAutoHider.Enabled = true;
+        PreventScreenSleep();
         _photoController.PreWarmNextSlideshowPhoto();
         ArmSlideshowTimer();
     }
@@ -1037,6 +1049,7 @@ public sealed partial class PhotoDisplayWindow
         ButtonSlideshow.Content = ""; // Play icon
         UpdateSlideshowTooltip("Start Slideshow");
         _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
+        AllowScreenSleep();
     }
 
     private void UpdateSlideshowTooltip(string text)
