@@ -225,6 +225,9 @@ public sealed partial class PhotoDisplayWindow
             [(VirtualKey.Enter, false, true)] = Act(() => Util.ShowFileProperties(_photoController.GetFullPathCurrentFile())),
             [(VirtualKey.D,     false, false)] = Act(() => Util.ShowFileProperties(_photoController.GetFullPathCurrentFile(), true)),
 
+            // Slideshow
+            [(VirtualKey.P, false, false)] = Act(ToggleSlideshow),
+
             // External apps
             [(VirtualKey.E,          false, false)] = Act(() => ButtonShortcuts_OnClick(ButtonShortcuts, new RoutedEventArgs())),
             [(VirtualKey.Number1,    true,  false)] = () => LaunchExternalAppAsync(0),
@@ -964,6 +967,16 @@ public sealed partial class PhotoDisplayWindow
             Process.Start("explorer.exe", $"/select,\"{filePath}\"");
     }
 
+    private void ToggleSlideshow()
+    {
+        switch (_slideshowState)
+        {
+            case SlideshowState.Stopped:  StartSlideshow();  break;
+            case SlideshowState.Playing:  PauseSlideshow();  break;
+            case SlideshowState.Paused:   ResumeSlideshow(); break;
+        }
+    }
+
     private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
     {
         switch (_slideshowState)
@@ -988,6 +1001,8 @@ public sealed partial class PhotoDisplayWindow
         _slideshowState = SlideshowState.Playing;
         ButtonSlideshow.IsChecked = true;
         ButtonSlideshow.Content = ""; // Pause icon
+        UpdateSlideshowTooltip("Pause Slideshow");
+        _mouseAutoHider.Enabled = true;
         _photoController.PreWarmNextSlideshowPhoto();
         ArmSlideshowTimer();
     }
@@ -998,6 +1013,8 @@ public sealed partial class PhotoDisplayWindow
         _slideshowTimer.Stop();
         ButtonSlideshow.IsChecked = true;  // stays highlighted — slideshow still active
         ButtonSlideshow.Content = ""; // Play icon
+        UpdateSlideshowTooltip("Resume Slideshow");
+        _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
     }
 
     private void ResumeSlideshow()
@@ -1005,6 +1022,8 @@ public sealed partial class PhotoDisplayWindow
         _slideshowState = SlideshowState.Playing;
         ButtonSlideshow.IsChecked = true;
         ButtonSlideshow.Content = ""; // Pause icon
+        UpdateSlideshowTooltip("Pause Slideshow");
+        _mouseAutoHider.Enabled = true;
         _photoController.PreWarmNextSlideshowPhoto();
         ArmSlideshowTimer();
     }
@@ -1016,6 +1035,14 @@ public sealed partial class PhotoDisplayWindow
         _photoController.ClearShuffle();
         ButtonSlideshow.IsChecked = false;
         ButtonSlideshow.Content = ""; // Play icon
+        UpdateSlideshowTooltip("Start Slideshow");
+        _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
+    }
+
+    private void UpdateSlideshowTooltip(string text)
+    {
+        if (ToolTipService.GetToolTip(ButtonSlideshow) is ToolTip tip)
+            tip.Content = text;
     }
 
     private void ArmSlideshowTimer()

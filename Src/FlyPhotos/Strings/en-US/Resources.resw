@@ -462,7 +462,8 @@ Ctrl + 1–4: Open in external app 1–4
 
 Del : Delete Photo
 
-Esc : Close Settings or Exit App</value>
+P : Start / Pause / Resume Slideshow
+Esc : End Slideshow / Close Settings / Exit App</value>
   </data>
   <data name="SettingsCardLanguage.Header" xml:space="preserve">
     <value>Choose language</value>
