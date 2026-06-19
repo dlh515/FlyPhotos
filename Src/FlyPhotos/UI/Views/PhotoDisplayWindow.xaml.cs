@@ -53,6 +53,7 @@ public sealed partial class PhotoDisplayWindow
     private readonly DispatcherTimer _wheelScrollBrakeTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _slideshowTimer = new();
     private SlideshowState _slideshowState = SlideshowState.Stopped;
+    private bool _enteredFullScreenForSlideshow;
     private PointerUpdateKind _lastPointerDownKind;
     private readonly SideButtonNavBehavior _sideButtonNav = null!;
 
@@ -1014,6 +1015,12 @@ public sealed partial class PhotoDisplayWindow
         UpdateSlideshowTooltip("Pause Slideshow");
         _mouseAutoHider.Enabled = true;
         PreventScreenSleep();
+        if (AppConfig.Settings.SlideshowFullScreen
+            && AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
+        {
+            _enteredFullScreenForSlideshow = true;
+            _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+        }
         _photoController.PreWarmNextSlideshowPhoto();
         ArmSlideshowTimer();
     }
@@ -1051,6 +1058,11 @@ public sealed partial class PhotoDisplayWindow
         UpdateSlideshowTooltip("Start Slideshow");
         _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
         AllowScreenSleep();
+        if (_enteredFullScreenForSlideshow)
+        {
+            _enteredFullScreenForSlideshow = false;
+            _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+        }
     }
 
     private void UpdateSlideshowTooltip(string text)

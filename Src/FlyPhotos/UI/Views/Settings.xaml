@@ -497,6 +497,12 @@
                                     HeaderIcon="{ui:FontIcon Glyph=&#xE769;}">
                                     <ToggleSwitch x:Name="ButtonSlideshowPauseOnFocusLoss" />
                                 </controls:SettingsCard>
+                                <controls:SettingsCard
+                                    Description="Automatically enter full-screen when the slideshow starts"
+                                    Header="Full-screen mode"
+                                    HeaderIcon="{ui:FontIcon Glyph=&#xE740;}">
+                                    <ToggleSwitch x:Name="ButtonSlideshowFullScreen" />
+                                </controls:SettingsCard>
                             </controls:SettingsExpander.Items>
                         </controls:SettingsExpander>
 
