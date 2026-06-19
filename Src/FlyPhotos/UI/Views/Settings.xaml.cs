@@ -109,6 +109,7 @@ internal sealed partial class Settings
         ButtonSlideshowRandomOrder.IsOn = AppConfig.Settings.SlideshowRandomOrder;
         ButtonSlideshowLoop.IsOn = AppConfig.Settings.SlideshowLoop;
         ButtonSlideshowPauseOnFocusLoss.IsOn = AppConfig.Settings.SlideshowPauseOnFocusLoss;
+        ButtonSlideshowFullScreen.IsOn = AppConfig.Settings.SlideshowFullScreen;
 
         MainLayout.KeyDown += MainLayout_OnKeyDown;
         SliderHighResCacheSize.ValueChanged += SliderHighResCacheSize_OnValueChanged;
@@ -145,6 +146,7 @@ internal sealed partial class Settings
         ButtonSlideshowRandomOrder.Toggled += ButtonSlideshowRandomOrder_OnToggled;
         ButtonSlideshowLoop.Toggled += ButtonSlideshowLoop_OnToggled;
         ButtonSlideshowPauseOnFocusLoss.Toggled += ButtonSlideshowPauseOnFocusLoss_OnToggled;
+        ButtonSlideshowFullScreen.Toggled += ButtonSlideshowFullScreen_OnToggled;
         AppConfig.Settings.RawDecoderPriority.CollectionChanged += RawDecoderPriority_CollectionChanged;
 
         // Initialize codec list view
@@ -231,6 +233,12 @@ internal sealed partial class Settings
     private async void ButtonSlideshowPauseOnFocusLoss_OnToggled(object sender, RoutedEventArgs e)
     {
         AppConfig.Settings.SlideshowPauseOnFocusLoss = ButtonSlideshowPauseOnFocusLoss.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonSlideshowFullScreen_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.SlideshowFullScreen = ButtonSlideshowFullScreen.IsOn;
         await AppConfig.SaveAsync();
     }
 
