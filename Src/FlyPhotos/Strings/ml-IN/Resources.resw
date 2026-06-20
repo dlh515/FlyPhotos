@@ -683,18 +683,19 @@ Esc : ക്രമീകരണങ്ങൾ ക്ലോസ് ചെയ്യാ
     <value>വിൻഡോ ബട്ടണുകൾ സ്വയമേവ മറയ്ക്കുക</value>
   </data>
   <data name="SettingsCardCtrlDragToMoveWindow.Description" xml:space="preserve">
-    <value>വിൻഡോ നീക്കുന്നതിനായി Ctrl അമർത്തിപ്പിടിച്ചുകൊണ്ട് ചിത്രം ഡ്രാഗ് ചെയ്യുക.</value>
+    <value>പശ്ചാത്തലം ഡ്രാഗ് ചെയ്യുക, അല്ലെങ്കിൽ Ctrl കീ അമർത്തിപ്പിടിച്ച് ചിത്രം ഡ്രാഗ് ചെയ്ത് വിൻഡോ നീക്കുക.</value>
   </data>
   <data name="SettingsCardCtrlDragToMoveWindow.Header" xml:space="preserve">
-    <value>വിൻഡോ മാറ്റാൻ Ctrl+drag ചെയ്യുക</value>
+    <value>വിൻഡോ നീക്കാൻ ഡ്രാഗ് ചെയ്യുക</value>
   </data>
   <data name="SettingsCardImageScalingQuality.Header" xml:space="preserve">
     <value>ഇമേജ് സ്കെയിലിംഗ് രീതി</value>
   </data>
   <data name="SettingsCardImageScalingQuality.Description" xml:space="preserve">
-    <value>Nearest Neighbor: പിക്സൽ ആർട്ടിനായി ഉപയോഗിക്കുക.
-Bilinear: സാധാരണ ഫോട്ടോകൾ കാണാൻ നിർദ്ദേശിക്കുന്നു.
-High Quality Cubic: സൂം ചെയ്ത ചിത്രങ്ങൾക്ക് ഏറ്റവും ഉയർന്ന റെസല്യൂഷൻ.</value>
+    <value>Nearest Neighbor – പിക്സൽ ആർട്ടുകൾക്ക് മാത്രം ഉപയോഗിക്കുക. പിക്സൽ അരികുകൾ കൃത്യമായി നിലനിർത്തുന്നു.
+Bilinear – സാധാരണ കാഴ്ചയ്ക്ക് അനുയോജ്യമായ വേഗതയേറിയതും സുഗമവുമായ ഇമേജ് സ്കെയിലിംഗ്.
+Anisotropic – നല്ല പ്രകടനം നിലനിർത്തിക്കൊണ്ട് Bilinear-നെക്കാൾ കൂടുതൽ വ്യക്തതയുള്ള ഫലം നൽകുന്നു.
+High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവും മികച്ച ഗുണനിലവാരം നൽകുന്ന സ്കെയിലിംഗ് രീതി.</value>
   </data>
   <data name="ComboImageScalingQualityItemNearestNeighbor.Content" xml:space="preserve">
     <value>Nearest Neighbor</value>
@@ -704,5 +705,8 @@ High Quality Cubic: സൂം ചെയ്ത ചിത്രങ്ങൾക്�
   </data>
   <data name="ComboImageScalingQualityItemHighQualityCubic.Content" xml:space="preserve">
     <value>High Quality Cubic</value>
+  </data>
+  <data name="ComboImageScalingQualityItemAnisotropic.Content" xml:space="preserve">
+    <value>Anisotropic</value>
   </data>
 </root>
