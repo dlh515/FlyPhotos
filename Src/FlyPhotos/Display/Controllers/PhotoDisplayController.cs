@@ -133,7 +133,8 @@ internal partial class PhotoDisplayController
             // No folder or Explorer-window discovery is performed.
             IReadOnlyList<string> files = AppConfig.Volatile.IsSecondaryInstance ?
                 [selectedFilePath] :
-                FileDiscovery.DiscoverFiles(selectedFilePath, _photoSessionState.FlyLaunchedExternally);
+                FileDiscovery.DiscoverFiles(selectedFilePath, _photoSessionState.FlyLaunchedExternally,
+                    AppConfig.Settings.SlideshowIncludeSubfolders);
 
 
             _photoSessionState.PhotosCount = files.Count;

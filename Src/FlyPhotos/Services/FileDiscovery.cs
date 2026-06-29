@@ -11,10 +11,11 @@ internal static class FileDiscovery
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
-    public static IReadOnlyList<string> DiscoverFiles(string selectedFilePath, bool flyLaunchedExternally)
+    public static IReadOnlyList<string> DiscoverFiles(string selectedFilePath, bool flyLaunchedExternally,
+        bool includeSubfolders = false)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var files = ListFiles(selectedFilePath, flyLaunchedExternally);
+        var files = ListFiles(selectedFilePath, flyLaunchedExternally, includeSubfolders);
         sw.Stop();
         Logger.Trace($"Discovered {files.Count} files in {sw.ElapsedMilliseconds} ms");
         return files;
@@ -22,6 +23,18 @@ internal static class FileDiscovery
 
     public static int FindSelectedFileIndex(string selectedFilePath, IReadOnlyList<string> files)
     {
+        // Prefer an exact full-path match. When subfolders are included the list can contain
+        // multiple files with the same name, so a name-only match could resolve the wrong one.
+        for (var i = 0; i < files.Count; i++)
+        {
+            if (string.Equals(files[i], selectedFilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        // Fall back to matching by file name (e.g. when the Explorer listing reports paths
+        // in a slightly different form than the selected file path).
         var targetName = Path.GetFileName(selectedFilePath.AsSpan());
         for (var i = 0; i < files.Count; i++)
         {
@@ -34,14 +47,17 @@ internal static class FileDiscovery
         return 0;
     }
 
-    private static IReadOnlyList<string> ListFiles(string selectedFilePath, bool flyLaunchedExternally)
+    private static IReadOnlyList<string> ListFiles(string selectedFilePath, bool flyLaunchedExternally,
+        bool includeSubfolders)
     {
-        
+
         IReadOnlyList<string> files = Array.Empty<string>();
 
         // 1. If fly launched externally, Attempt to get files from the active Explorer window.
-        // Most probably Fly would have been launched from an explorer window
-        if (flyLaunchedExternally)
+        // Most probably Fly would have been launched from an explorer window.
+        // Skip this when subfolders are requested — the Explorer listing is flat, so we
+        // must walk the directory ourselves to actually recurse.
+        if (flyLaunchedExternally && !includeSubfolders)
             files = FindAllFilesFromExplorerWindowNative();
 
         // 2. If explorer gives no files, fall back to reading from the directory.
@@ -51,7 +67,7 @@ internal static class FileDiscovery
             string? directory = Path.GetDirectoryName(selectedFilePath);
             if (directory != null)
             {
-                files = FindAllFilesFromDirectory(directory);
+                files = FindAllFilesFromDirectory(directory, includeSubfolders);
             }
         }
 
@@ -83,14 +99,14 @@ internal static class FileDiscovery
         return fileList;
     }
 
-    private static IReadOnlyList<string> FindAllFilesFromDirectory(string dirPath)
+    private static IReadOnlyList<string> FindAllFilesFromDirectory(string dirPath, bool includeSubfolders)
     {
         if (!Directory.Exists(dirPath)) return Array.Empty<string>();
 
         // Standard constructor with object initializer
         var options = new EnumerationOptions
         {
-            RecurseSubdirectories = false,
+            RecurseSubdirectories = includeSubfolders,
             IgnoreInaccessible = true,
             ReturnSpecialDirectories = false,
             AttributesToSkip = 0 // Default in .NET is FileAttributes.Hidden | FileAttributes.System

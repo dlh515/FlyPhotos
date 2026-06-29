@@ -65,6 +65,7 @@ public class AppSettings
     public bool SlideshowLoop { get; set; } = true;
     public bool SlideshowPauseOnFocusLoss { get; set; } = true;
     public bool SlideshowFullScreen { get; set; } = false;
+    public bool SlideshowIncludeSubfolders { get; set; } = false;
 
     [JsonConverter(typeof(JsonStringEnumConverter<WindowLaunchMode>))]
     public WindowLaunchMode WindowLaunchMode { get; set; } = WindowLaunchMode.Maximized;

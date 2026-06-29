@@ -503,6 +503,12 @@
                                     HeaderIcon="{ui:FontIcon Glyph=&#xE740;}">
                                     <ToggleSwitch x:Name="ButtonSlideshowFullScreen" />
                                 </controls:SettingsCard>
+                                <controls:SettingsCard
+                                    Description="Include photos from subfolders of the current folder"
+                                    Header="Include subfolders"
+                                    HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
+                                    <ToggleSwitch x:Name="ButtonSlideshowIncludeSubfolders" />
+                                </controls:SettingsCard>
                             </controls:SettingsExpander.Items>
                         </controls:SettingsExpander>
 

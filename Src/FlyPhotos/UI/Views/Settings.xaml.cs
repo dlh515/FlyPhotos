@@ -110,6 +110,7 @@ internal sealed partial class Settings
         ButtonSlideshowLoop.IsOn = AppConfig.Settings.SlideshowLoop;
         ButtonSlideshowPauseOnFocusLoss.IsOn = AppConfig.Settings.SlideshowPauseOnFocusLoss;
         ButtonSlideshowFullScreen.IsOn = AppConfig.Settings.SlideshowFullScreen;
+        ButtonSlideshowIncludeSubfolders.IsOn = AppConfig.Settings.SlideshowIncludeSubfolders;
 
         MainLayout.KeyDown += MainLayout_OnKeyDown;
         SliderHighResCacheSize.ValueChanged += SliderHighResCacheSize_OnValueChanged;
@@ -147,6 +148,7 @@ internal sealed partial class Settings
         ButtonSlideshowLoop.Toggled += ButtonSlideshowLoop_OnToggled;
         ButtonSlideshowPauseOnFocusLoss.Toggled += ButtonSlideshowPauseOnFocusLoss_OnToggled;
         ButtonSlideshowFullScreen.Toggled += ButtonSlideshowFullScreen_OnToggled;
+        ButtonSlideshowIncludeSubfolders.Toggled += ButtonSlideshowIncludeSubfolders_OnToggled;
         AppConfig.Settings.RawDecoderPriority.CollectionChanged += RawDecoderPriority_CollectionChanged;
 
         // Initialize codec list view
@@ -239,6 +241,12 @@ internal sealed partial class Settings
     private async void ButtonSlideshowFullScreen_OnToggled(object sender, RoutedEventArgs e)
     {
         AppConfig.Settings.SlideshowFullScreen = ButtonSlideshowFullScreen.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonSlideshowIncludeSubfolders_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.SlideshowIncludeSubfolders = ButtonSlideshowIncludeSubfolders.IsOn;
         await AppConfig.SaveAsync();
     }
 
